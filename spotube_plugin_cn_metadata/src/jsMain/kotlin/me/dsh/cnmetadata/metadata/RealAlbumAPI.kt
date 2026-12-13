@@ -29,7 +29,11 @@ class RealAlbumAPI(private val client: NeClient) : MetadataAlbumAPI {
 
     override suspend fun isSavedAlbums(ids: List<String>): List<Boolean> = ids.map { false }
 
-    override suspend fun saveAlbums(ids: List<String>) {}
+    override suspend fun saveAlbums(ids: List<String>) {
+        ids.forEach { client.subAlbum(it, true) }
+    }
 
-    override suspend fun removeSavedAlbums(ids: List<String>) {}
+    override suspend fun removeSavedAlbums(ids: List<String>) {
+        ids.forEach { client.subAlbum(it, false) }
+    }
 }

@@ -47,7 +47,11 @@ class RealArtistAPI(private val client: NeClient) : MetadataArtistAPI {
 
     override suspend fun isSavedArtists(ids: List<String>): List<Boolean> = ids.map { false }
 
-    override suspend fun saveArtists(ids: List<String>) {}
+    override suspend fun saveArtists(ids: List<String>) {
+        ids.forEach { client.subArtist(it, true) }
+    }
 
-    override suspend fun removeSavedArtists(ids: List<String>) {}
+    override suspend fun removeSavedArtists(ids: List<String>) {
+        ids.forEach { client.subArtist(it, false) }
+    }
 }

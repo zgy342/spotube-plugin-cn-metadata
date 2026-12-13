@@ -31,6 +31,9 @@
 
 ## P2 — 写操作与多源兜底
 
+> ✅ 已完成（v0.3.0）：收藏写（喜欢/取消、专辑/歌手/歌单订阅）、歌单 CRUD（建/删/加歌/移歌）。
+> ⏳ 暂未支持：`updatePlaylist` 改名（网易云明文 `playlist/update` 接口不存在）、QQ 多源兜底。
+
 - 收藏写：`save/remove`（Track/Album/Artist）
 - 歌单 CRUD：create/update/delete/addTracks/removeTracks（需登录）
 - 可选：QQ 音乐后端（读接口免签、匿名可用）作为第二源 / 兜底

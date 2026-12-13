@@ -360,4 +360,105 @@ class NeClient(private val http: HttpClientAPI, private val session: NeSession) 
             externalUri = null,
         )
     }
+
+    // ---------------------------------------------------------------- writes (need login)
+
+    private fun csrfToken(): String {
+        val c = session.cookieHeader ?: return ""
+        return Regex("(?:^|;\\s*)__csrf=([^;]+)").find(c)?.groupValues?.get(1) ?: ""
+    }
+
+    private suspend fun postForm(url: String, params: Map<String, String>): JsonObject? = try {
+        val body = params.entries.joinToString("&") { "${enc(it.key)}=${enc(it.value)}" }
+        val reqHeaders = headers() + mapOf("Content-Type" to "application/x-www-form-urlencoded")
+        val resp = http.request(HttpMethod.Post, url, reqHeaders, body)
+        if (resp.statusCode in 200..299) parseObj(resp.body) else null
+    } catch (t: Throwable) {
+        null
+    }
+
+    private fun ok(o: JsonObject?): Boolean = o?.int("code") == 200
+
+    /** 我喜欢的音乐 = a specialType==5 playlist in the user's playlists. */
+    suspend fun likedPlaylistId(): String? {
+        val uid = uid() ?: return null
+        val objs = parseObj(get("$BASE/api/user/playlist?uid=$uid&limit=1000&offset=0"))?.arr("playlist")?.objects()
+            ?: return null
+        return objs.firstOrNull { it.int("specialType") == 5 }?.str("id")
+    }
+
+    suspend fun likeTrack(rawId: String, like: Boolean): Boolean {
+        val now = (Date.now() / 1000.0).toLong().toString()
+        val o = postForm(
+            "$BASE/api/radio/like",
+            mapOf(
+                "alg" to "itembased",
+                "trackId" to rawId,
+                "like" to like.toString(),
+                "time" to now,
+                "csrf_token" to csrfToken(),
+            ),
+        )
+        return ok(o)
+    }
+
+    suspend fun createPlaylist(name: String, description: String?, isPublic: Boolean): MetadataPlaylist? {
+        val o = postForm(
+            "$BASE/api/playlist/create",
+            mapOf("name" to name, "csrf_token" to csrfToken()),
+        ) ?: return null
+        val id = o.str("id") ?: o.obj("playlist")?.str("id") ?: return null
+        return getPlaylist("ne:pl:$id")
+    }
+
+    suspend fun manipulateTracks(playlistId: String, trackIds: List<String>, add: Boolean): Boolean {
+        val pid = playlistId.removePrefix("ne:pl:")
+        val arr = trackIds.joinToString(",", "[", "]") { it.removePrefix("ne:t:") }
+        val o = postForm(
+            "$BASE/api/playlist/manipulate/tracks",
+            mapOf(
+                "op" to if (add) "add" else "del",
+                "pid" to pid,
+                "trackIds" to arr,
+                "csrf_token" to csrfToken(),
+            ),
+        )
+        return ok(o)
+    }
+
+    suspend fun deletePlaylist(id: String): Boolean {
+        val o = postForm(
+            "$BASE/api/playlist/delete",
+            mapOf("id" to id.removePrefix("ne:pl:"), "csrf_token" to csrfToken()),
+        )
+        return ok(o)
+    }
+
+    suspend fun subscribePlaylist(id: String, subscribe: Boolean): Boolean {
+        val o = postForm(
+            "$BASE/api/playlist/subscribe",
+            mapOf(
+                "id" to id.removePrefix("ne:pl:"),
+                "t" to if (subscribe) "1" else "2",
+                "csrf_token" to csrfToken(),
+            ),
+        )
+        return ok(o)
+    }
+
+    suspend fun subAlbum(id: String, subscribe: Boolean): Boolean {
+        val o = postForm(
+            "$BASE/api/album/sub",
+            mapOf("id" to id.removePrefix("ne:al:"), "csrf_token" to csrfToken()),
+        )
+        return ok(o)
+    }
+
+    suspend fun subArtist(id: String, subscribe: Boolean): Boolean {
+        val o = postForm(
+            "$BASE/api/artist/sub",
+            mapOf("artistId" to id.removePrefix("ne:ar:"), "csrf_token" to csrfToken()),
+        )
+        return ok(o)
+    }
 }

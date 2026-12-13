@@ -27,11 +27,13 @@ class RealPlaylistAPI(private val client: NeClient) : MetadataPlaylistAPI {
 
     override suspend fun isSavedPlaylists(ids: List<String>): List<Boolean> = ids.map { false }
 
-    override suspend fun savePlaylists(ids: List<String>) {}
+    override suspend fun savePlaylists(ids: List<String>) {
+        ids.forEach { client.subscribePlaylist(it, true) }
+    }
 
-    override suspend fun removeSavedPlaylists(ids: List<String>) {}
-
-    // ---- write operations need a logged-in account; planned for P2 ----
+    override suspend fun removeSavedPlaylists(ids: List<String>) {
+        ids.forEach { client.subscribePlaylist(it, false) }
+    }
 
     override suspend fun createPlaylist(
         name: String,
@@ -40,7 +42,14 @@ class RealPlaylistAPI(private val client: NeClient) : MetadataPlaylistAPI {
         isCollaborating: Boolean,
         imageBase64: String,
         trackIds: List<String>,
-    ): MetadataPlaylist = throw UnsupportedOperationException("Playlist editing is not available yet (planned P2)")
+    ): MetadataPlaylist {
+        val created = client.createPlaylist(name, description, isPublic)
+            ?: throw IllegalStateException("create playlist failed (login required?)")
+        if (trackIds.isNotEmpty()) {
+            client.manipulateTracks(created.id, trackIds, add = true)
+        }
+        return created
+    }
 
     override suspend fun updatePlaylist(
         id: String,
@@ -50,11 +59,18 @@ class RealPlaylistAPI(private val client: NeClient) : MetadataPlaylistAPI {
         isCollaborating: Boolean?,
         imageBase64: String?,
         trackIds: List<String>?,
-    ): MetadataPlaylist = throw UnsupportedOperationException("Playlist editing is not available yet (planned P2)")
+    ): MetadataPlaylist =
+        throw UnsupportedOperationException("Playlist rename/update is not available via NetEase public API")
 
-    override suspend fun deletePlaylist(id: String) {}
+    override suspend fun deletePlaylist(id: String) {
+        client.deletePlaylist(id)
+    }
 
-    override suspend fun addTracksToPlaylist(playlistId: String, trackIds: List<String>) {}
+    override suspend fun addTracksToPlaylist(playlistId: String, trackIds: List<String>) {
+        client.manipulateTracks(playlistId, trackIds, add = true)
+    }
 
-    override suspend fun removeTracksFromPlaylist(playlistId: String, trackIds: List<String>) {}
+    override suspend fun removeTracksFromPlaylist(playlistId: String, trackIds: List<String>) {
+        client.manipulateTracks(playlistId, trackIds, add = false)
+    }
 }

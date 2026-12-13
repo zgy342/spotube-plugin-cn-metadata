@@ -12,7 +12,7 @@ plugins {
 
 spotubePlugin {
     name = "CN Metadata"
-    version = "0.2.0"
+    version = "0.3.0"
     apiVersion = "0.2.0"
     description = "Metadata provider plugin for Spotube backed by NetEase Cloud Music (music.163.com). Pairs with any audio plugin such as the Bilibili audio plugin."
     author = "zgy342"
