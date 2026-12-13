@@ -18,8 +18,12 @@ class RealPlaylistAPI(private val client: NeClient) : MetadataPlaylistAPI {
         return slicePage(all, offset, limit)
     }
 
-    override suspend fun savedPlaylists(pagination: PaginationStrategy?): PaginationResult<MetadataPlaylist> =
-        PaginationResult(emptyList(), 0, null)
+    override suspend fun savedPlaylists(pagination: PaginationStrategy?): PaginationResult<MetadataPlaylist> {
+        val uid = client.uid() ?: return PaginationResult(emptyList(), 0, null)
+        val (offset, limit) = paginationParams(pagination)
+        val page = client.getUserPlaylists(uid, limit, offset)
+        return paged(page.items, page.total, offset, limit)
+    }
 
     override suspend fun isSavedPlaylists(ids: List<String>): List<Boolean> = ids.map { false }
 

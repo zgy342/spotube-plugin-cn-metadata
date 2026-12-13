@@ -12,7 +12,7 @@ plugins {
 
 spotubePlugin {
     name = "CN Metadata"
-    version = "0.1.0"
+    version = "0.2.0"
     apiVersion = "0.2.0"
     description = "Metadata provider plugin for Spotube backed by NetEase Cloud Music (music.163.com). Pairs with any audio plugin such as the Bilibili audio plugin."
     author = "zgy342"
@@ -22,6 +22,7 @@ spotubePlugin {
     capabilities = listOf(
         PluginCapability.NETWORK_REQUESTS,
         PluginCapability.PERSISTENT_STORAGE,
+        PluginCapability.WEBVIEW,
     )
     abilities = listOf(PluginAbility.METADATA)
     cookieDomains = listOf("music.163.com", "*.music.163.com")

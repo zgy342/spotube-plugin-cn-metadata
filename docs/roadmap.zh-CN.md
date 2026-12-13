@@ -20,6 +20,8 @@
 
 ## P1 — 浏览与歌单
 
+> ✅ 已完成（v0.2.0）：首页推荐（推荐歌单 + 新歌）、扫码登录（WebView 读取 music.163.com cookie）、「我的歌单」（含「我喜欢的音乐」）。
+
 - `MetadataBrowseAPI`：推荐歌单、分类、榜单
 - `MetadataPlaylistAPI` 读：歌单详情、歌单歌曲（分页/大歌单批量）
 - 登录（扫码两跳 MUSIC_U，事件驱动读 Cookie），解锁「我的歌单」

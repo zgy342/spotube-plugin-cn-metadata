@@ -10,8 +10,11 @@ import org.spotube.plugin_interfaces.plugin_apis.metadata.common.PaginationStrat
 
 class RealBrowseAPI(private val client: NeClient) : MetadataBrowseAPI {
 
-    override suspend fun featured(): List<MetadataBrowseItem> =
-        client.featuredPlaylists(12).map { MetadataBrowseItem.Playlist(it) }
+    override suspend fun featured(): List<MetadataBrowseItem> {
+        val playlists = client.featuredPlaylists(10).map { MetadataBrowseItem.Playlist(it) }
+        val songs = client.featuredNewSongs(10).map { MetadataBrowseItem.Track(it) }
+        return playlists + songs
+    }
 
     override suspend fun genres(): List<MetadataBrowseGenre> = emptyList()
 

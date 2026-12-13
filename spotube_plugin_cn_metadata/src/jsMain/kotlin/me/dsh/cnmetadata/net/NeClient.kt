@@ -23,7 +23,7 @@ data class Paged<T>(val items: List<T>, val total: Int)
  * (`os=pc; appver=8.9.70; NMTID=...`). No weapi/eapi encryption needed for the
  * read-only P0 surface (search / track / album / artist / playlist).
  */
-class NeClient(private val http: HttpClientAPI) {
+class NeClient(private val http: HttpClientAPI, private val session: NeSession) {
 
     companion object {
         private const val BASE = "https://music.163.com"
@@ -33,12 +33,13 @@ class NeClient(private val http: HttpClientAPI) {
         private const val COOKIE = "os=pc; appver=8.9.70; NMTID=00OqX8p1Yb3c4d5e6f7g8h9i0j1k2l3m4"
     }
 
-    private fun headers(): Map<String, String> = mapOf(
-        "User-Agent" to UA,
-        "Referer" to REFERER,
-        "Cookie" to COOKIE,
-        "Accept" to "application/json, text/plain, */*",
-    )
+    private fun headers(): Map<String, String> = buildMap {
+        put("User-Agent", UA)
+        put("Referer", REFERER)
+        put("Accept", "application/json, text/plain, */*")
+        val login = session.cookieHeader
+        put("Cookie", if (login.isNullOrBlank()) COOKIE else "$COOKIE; $login")
+    }
 
     private suspend fun get(url: String): String? = try {
         val resp = http.request(HttpMethod.Get, url, headers(), null)
@@ -314,12 +315,45 @@ class NeClient(private val http: HttpClientAPI) {
         }
     }
 
+    // ---------------------------------------------------------------- account / my playlists
+
+    /** The signed-in account id, from /api/nuser/account/get (works with the login cookie). */
+    suspend fun getUid(): String? {
+        val o = parseObj(get("$BASE/api/nuser/account/get")) ?: return null
+        val fromAccount = o.obj("account")?.str("id")
+        if (!fromAccount.isNullOrBlank()) return fromAccount
+        return o.obj("profile")?.str("userId")
+    }
+
+    /** Cached uid, fetching and caching it the first time it's needed. */
+    suspend fun uid(): String? {
+        session.uid?.let { if (it.isNotBlank()) return it }
+        val fetched = getUid() ?: return null
+        session.setUid(fetched)
+        return fetched
+    }
+
+    suspend fun getUserPlaylists(uid: String, limit: Int, offset: Int): Paged<MetadataPlaylist> {
+        val root = parseObj(get("$BASE/api/user/playlist?uid=$uid&limit=$limit&offset=$offset"))
+        val objs = root?.arr("playlist")?.objects() ?: emptyList()
+        val more = root?.str("more") == "true"
+        val total = if (more) offset + objs.size + 1 else offset + objs.size
+        return Paged(objs.map { playlistFromObj(it) }, total)
+    }
+
+    /** Home "recommended new songs" — each item wraps a song object in old-format shape. */
+    suspend fun featuredNewSongs(limit: Int): List<MetadataTrack> {
+        val result = parseObj(get("$BASE/api/personalized/newsong?limit=$limit"))?.arr("result") ?: return emptyList()
+        return result.objects().mapNotNull { it.obj("song")?.let { s -> songToTrack(s) } }
+    }
+
     suspend fun getUser(id: String): MetadataUser? {
         val raw = id.removePrefix("ne:u:")
         val o = parseObj(get("$BASE/api/v1/user/detail/$raw")) ?: return null
-        val profile = o.obj("profile") ?: return null
+        val profile = o.obj("profile") ?: o
+        val uid = profile.str("userId") ?: raw
         return MetadataUser(
-            id = "ne:u:$raw",
+            id = "ne:u:$uid",
             username = profile.str("nickname") ?: "",
             displayName = profile.str("nickname"),
             thumbnails = thumb(profile.str("avatarUrl")),

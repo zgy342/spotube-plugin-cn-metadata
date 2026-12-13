@@ -12,9 +12,14 @@ import me.dsh.cnmetadata.metadata.RealSearchAPI
 import me.dsh.cnmetadata.metadata.RealTrackAPI
 import me.dsh.cnmetadata.metadata.RealUserAPI
 import me.dsh.cnmetadata.net.NeClient
+import me.dsh.cnmetadata.net.NeSession
 import org.spotube.plugin_interfaces.core.runPluginInitialized
 import org.spotube.plugin_interfaces.host_apis.HttpClientAPI
 import org.spotube.plugin_interfaces.host_apis.HttpClientAPI_SERVICE_NAME
+import org.spotube.plugin_interfaces.host_apis.PersistedStorageAPI
+import org.spotube.plugin_interfaces.host_apis.PersistedStorageAPI_SERVICE_NAME
+import org.spotube.plugin_interfaces.host_apis.WebViewAPI
+import org.spotube.plugin_interfaces.host_apis.WebViewAPI_SERVICE_NAME
 import org.spotube.plugin_interfaces.plugin_apis.core.CoreAPI
 import org.spotube.plugin_interfaces.plugin_apis.core.CoreAPI_SERVICE_NAME
 import org.spotube.plugin_interfaces.plugin_apis.metadata.album.MetadataAlbumAPI
@@ -39,9 +44,17 @@ private val zipline by lazy { Zipline.get() }
 fun main() {
     runPluginInitialized {
         val http = zipline.take<HttpClientAPI>(HttpClientAPI_SERVICE_NAME)
-        val client = NeClient(http)
+        val webView = zipline.take<WebViewAPI>(WebViewAPI_SERVICE_NAME)
+        val storage = zipline.take<PersistedStorageAPI>(PersistedStorageAPI_SERVICE_NAME)
 
-        zipline.bind<CoreAPI>(CoreAPI_SERVICE_NAME, RealCoreAPI())
+        val session = NeSession()
+        val client = NeClient(http, session)
+        val core = RealCoreAPI(webView, storage, session, client)
+
+        // Restore saved login before binding services.
+        runCatching { core.restore() }
+
+        zipline.bind<CoreAPI>(CoreAPI_SERVICE_NAME, core)
         zipline.bind<MetadataSearchAPI>(MetadataSearchAPI_SERVICE_NAME, RealSearchAPI(client))
         zipline.bind<MetadataTrackAPI>(MetadataTrackAPI_SERVICE_NAME, RealTrackAPI(client))
         zipline.bind<MetadataAlbumAPI>(MetadataAlbumAPI_SERVICE_NAME, RealAlbumAPI(client))

@@ -29,7 +29,7 @@ Spotube UI
 - [x] 平台可行性分析 → `docs/metadata-plugin-platform-analysis.zh-CN.md`
 - [x] 路线图（P0 / P1 / P2）→ `docs/roadmap.zh-CN.md`
 - [x] P0：工程骨架 + 网易云只读（搜索 / 歌曲 / 专辑 / 歌手 / 歌单）——**代码完成，本地构建通过（v0.1.0）**
-- [ ] P1：首页推荐 / 登录 / 「我的歌单」
+- [x] P1：首页推荐 / 扫码登录 / 「我的歌单」——**代码完成，本地构建通过（v0.2.0）**
 - [ ] P2：收藏写 / 歌单 CRUD / 多源兜底
 
 > P0 版本已能编译出 `plugin-production.smplug`。元数据走网易云明文 `api` 接口（搜索/详情均可匿名使用），
